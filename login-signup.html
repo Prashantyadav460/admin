@@ -1,0 +1,1045 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VP AUREX — Enter the Empire</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=DM+Sans:wght@300;400;500&family=Orbitron:wght@400;600&display=swap" rel="stylesheet">
+
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-database-compat.js"></script>
+
+    <style>
+        /* ── TOKENS ─────────────────────────────────── */
+        :root {
+            --gold:      #c9a84c;
+            --gold-lt:   #e8c97a;
+            --gold-dk:   #9e7b2f;
+            --ink:       #0a0a0a;
+            --ink2:      #111111;
+            --ink3:      #1a1a1a;
+            --surface:   #141414;
+            --border:    rgba(201,168,76,.18);
+            --border2:   rgba(255,255,255,.06);
+            --text:      #e8e0d4;
+            --muted:     #6b6560;
+            --error:     #e05c5c;
+            --success:   #5cb87a;
+            --radius:    18px;
+            --radius-sm: 10px;
+            --trans:     cubic-bezier(.4,0,.2,1);
+        }
+        [data-theme="light"] {
+            --ink:     #f7f4ef;
+            --ink2:    #eeeae3;
+            --ink3:    #e5e0d8;
+            --surface: #faf7f2;
+            --border:  rgba(158,123,47,.22);
+            --border2: rgba(0,0,0,.07);
+            --text:    #1a1510;
+            --muted:   #9a9088;
+        }
+
+        /* ── RESET ──────────────────────────────────── */
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        html { font-size: 16px; -webkit-font-smoothing: antialiased; }
+
+        /* ── BODY / SCENE ───────────────────────────── */
+        body {
+            background: var(--ink);
+            color: var(--text);
+            font-family: 'DM Sans', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            overflow-x: hidden;
+            transition: background .4s var(--trans), color .4s var(--trans);
+        }
+
+        /* animated grain overlay */
+        body::before {
+            content: '';
+            position: fixed; inset: 0;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.04'/%3E%3C/svg%3E");
+            pointer-events: none; z-index: 0; opacity: .55;
+        }
+
+        /* radial ambient glow */
+        body::after {
+            content: '';
+            position: fixed;
+            width: 700px; height: 700px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(201,168,76,.07) 0%, transparent 70%);
+            top: 50%; left: 50%;
+            transform: translate(-50%,-50%);
+            pointer-events: none; z-index: 0;
+            animation: pulse-glow 6s ease-in-out infinite;
+        }
+        @keyframes pulse-glow {
+            0%,100% { opacity: .6; transform: translate(-50%,-50%) scale(1); }
+            50%      { opacity: 1; transform: translate(-50%,-50%) scale(1.15); }
+        }
+
+        /* ── CARD ───────────────────────────────────── */
+        .card {
+            position: relative; z-index: 1;
+            width: 100%; max-width: 440px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 52px 44px 44px;
+            box-shadow:
+                0 0 0 1px rgba(0,0,0,.3),
+                0 30px 80px rgba(0,0,0,.55),
+                inset 0 1px 0 rgba(255,255,255,.04);
+            animation: card-in .65s var(--trans) both;
+            transition: background .4s var(--trans), border-color .4s var(--trans);
+        }
+        @keyframes card-in {
+            from { opacity: 0; transform: translateY(28px) scale(.97); }
+            to   { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        /* decorative gold line top */
+        .card::before {
+            content: '';
+            position: absolute; top: 0; left: 50%;
+            transform: translateX(-50%);
+            width: 72px; height: 2px;
+            background: linear-gradient(90deg, transparent, var(--gold), transparent);
+            border-radius: 1px;
+        }
+
+        /* ── LOGO / HEADER ──────────────────────────── */
+        .logo-wrap {
+            text-align: center;
+            margin-bottom: 36px;
+        }
+        .logo-mark {
+            display: inline-flex; align-items: center; justify-content: center;
+            width: 52px; height: 52px;
+            border: 1.5px solid var(--gold);
+            border-radius: 12px;
+            margin-bottom: 14px;
+            position: relative;
+            overflow: hidden;
+        }
+        .logo-mark::after {
+            content: '';
+            position: absolute; inset: 0;
+            background: linear-gradient(135deg, rgba(201,168,76,.12), transparent);
+        }
+        .logo-mark svg { width: 26px; height: 26px; fill: var(--gold); position: relative; z-index: 1; }
+        .brand-name {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 13px; font-weight: 600;
+            letter-spacing: .35em;
+            color: var(--gold);
+            display: block;
+            margin-bottom: 4px;
+        }
+        .tagline {
+            font-family: 'Cormorant Garamond', serif;
+            font-style: italic;
+            font-size: 13px;
+            color: var(--muted);
+            letter-spacing: .04em;
+        }
+
+        /* ── TAB BAR ────────────────────────────────── */
+        .tab-bar {
+            display: flex;
+            background: var(--ink3);
+            border: 1px solid var(--border2);
+            border-radius: var(--radius-sm);
+            padding: 4px;
+            margin-bottom: 32px;
+            position: relative;
+        }
+        .tab-bar::before {
+            content: '';
+            position: absolute;
+            top: 4px; bottom: 4px;
+            width: calc(50% - 4px);
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 7px;
+            transition: transform .3s var(--trans);
+            box-shadow: 0 2px 8px rgba(0,0,0,.3);
+        }
+        .tab-bar[data-active="signup"]::before { transform: translateX(calc(100% + 0px)); }
+        .tab-btn {
+            flex: 1; padding: 9px;
+            background: none; border: none;
+            color: var(--muted); font-family: 'DM Sans', sans-serif;
+            font-size: 13px; font-weight: 500;
+            cursor: pointer; border-radius: 7px;
+            transition: color .3s var(--trans);
+            position: relative; z-index: 1;
+            letter-spacing: .03em;
+        }
+        .tab-btn.active { color: var(--text); }
+
+        /* ── FORMS ──────────────────────────────────── */
+        .form-panel { display: none; animation: fade-in .3s var(--trans); }
+        .form-panel.active { display: block; }
+        @keyframes fade-in { from { opacity: 0; transform: translateX(8px); } to { opacity: 1; transform: translateX(0); } }
+
+        .form-title {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 28px; font-weight: 300;
+            letter-spacing: .02em;
+            margin-bottom: 24px;
+            color: var(--text);
+            line-height: 1.2;
+        }
+        .form-title em { font-style: italic; color: var(--gold-lt); }
+
+        /* FIELD */
+        .field {
+            margin-bottom: 16px;
+            position: relative;
+        }
+        .field label {
+            display: block;
+            font-size: 11px; font-weight: 500;
+            letter-spacing: .08em;
+            text-transform: uppercase;
+            color: var(--muted);
+            margin-bottom: 7px;
+            transition: color .2s;
+        }
+        .field:focus-within label { color: var(--gold); }
+
+        .input-wrap { position: relative; }
+        .input-wrap .icon {
+            position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
+            color: var(--muted); font-size: 14px;
+            pointer-events: none;
+            transition: color .2s;
+        }
+        input { border: none; outline: none; }
+        .field input {
+            width: 100%;
+            padding: 13px 44px 13px 42px;
+            background: var(--ink3);
+            border: 1px solid var(--border2);
+            border-radius: var(--radius-sm);
+            color: var(--text);
+            font-family: 'DM Sans', sans-serif;
+            font-size: 14px;
+            transition: border-color .2s, background .2s, box-shadow .2s;
+        }
+        .field input:focus {
+            border-color: var(--gold);
+            background: var(--ink2);
+            box-shadow: 0 0 0 3px rgba(201,168,76,.08);
+        }
+        .field input.error { border-color: var(--error); }
+        .field input.error + .input-wrap .icon { color: var(--error); }
+        .field:focus-within .input-wrap .icon { color: var(--gold); }
+
+        /* toggle password visibility */
+        .eye-btn {
+            position: absolute; right: 13px; top: 50%; transform: translateY(-50%);
+            background: none; border: none; cursor: pointer;
+            color: var(--muted); font-size: 14px; padding: 4px;
+            transition: color .2s;
+            line-height: 1;
+        }
+        .eye-btn:hover { color: var(--gold); }
+
+        /* field error message */
+        .field-err {
+            font-size: 11px; color: var(--error);
+            margin-top: 5px; display: none;
+            animation: fade-in .2s var(--trans);
+        }
+        .field-err.show { display: block; }
+
+        /* forgot password link */
+        .forgot-link {
+            display: block; text-align: right;
+            font-size: 12px; color: var(--muted);
+            text-decoration: none; margin-top: -8px; margin-bottom: 20px;
+            transition: color .2s;
+            cursor: pointer;
+        }
+        .forgot-link:hover { color: var(--gold); }
+
+        /* ── BUTTONS ────────────────────────────────── */
+        .btn-primary {
+            width: 100%; padding: 15px;
+            background: linear-gradient(135deg, var(--gold-dk), var(--gold), var(--gold-lt));
+            background-size: 200% 100%;
+            background-position: 100% 0;
+            border: none; border-radius: var(--radius-sm);
+            color: #0a0a0a;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 11px; font-weight: 600;
+            letter-spacing: .18em;
+            cursor: pointer;
+            transition: background-position .4s var(--trans), transform .15s, box-shadow .3s;
+            position: relative; overflow: hidden;
+        }
+        .btn-primary:hover {
+            background-position: 0% 0;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 30px rgba(201,168,76,.3);
+        }
+        .btn-primary:active { transform: translateY(0); }
+        .btn-primary:disabled {
+            opacity: .55; cursor: not-allowed;
+            transform: none; box-shadow: none;
+        }
+
+        /* shimmer on btn */
+        .btn-primary::after {
+            content: '';
+            position: absolute; top: 0; left: -100%;
+            width: 60%; height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,.25), transparent);
+            transform: skewX(-20deg);
+            transition: left .5s;
+        }
+        .btn-primary:hover::after { left: 150%; }
+
+        .btn-google {
+            width: 100%; padding: 13px 16px;
+            background: var(--ink3);
+            border: 1px solid var(--border2);
+            border-radius: var(--radius-sm);
+            color: var(--text);
+            font-family: 'DM Sans', sans-serif;
+            font-size: 13px; font-weight: 400;
+            cursor: pointer;
+            display: flex; align-items: center; justify-content: center; gap: 10px;
+            transition: border-color .2s, background .2s, transform .15s;
+            margin-top: 12px;
+        }
+        .btn-google:hover {
+            border-color: var(--border);
+            background: var(--ink2);
+            transform: translateY(-1px);
+        }
+        .btn-google img { width: 17px; height: 17px; }
+
+        .divider {
+            display: flex; align-items: center; gap: 14px;
+            margin: 22px 0;
+        }
+        .divider::before, .divider::after {
+            content: ''; flex: 1;
+            height: 1px; background: var(--border2);
+        }
+        .divider span { font-size: 11px; color: var(--muted); letter-spacing: .06em; }
+
+        /* ── PROFILE / WELCOME ──────────────────────── */
+        #panel-profile {
+            text-align: center;
+            animation: card-in .5s var(--trans) both;
+        }
+        .avatar-ring {
+            width: 88px; height: 88px;
+            border-radius: 50%;
+            border: 1.5px solid var(--gold);
+            padding: 3px;
+            margin: 0 auto 20px;
+            position: relative;
+        }
+        .avatar-ring::before {
+            content: '';
+            position: absolute; inset: -5px;
+            border-radius: 50%;
+            background: conic-gradient(var(--gold) 0deg, transparent 120deg, var(--gold-dk) 240deg, transparent 360deg);
+            z-index: -1; opacity: .3;
+            animation: spin 6s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .avatar-inner {
+            width: 100%; height: 100%;
+            border-radius: 50%;
+            background: var(--ink3);
+            overflow: hidden;
+            display: flex; align-items: center; justify-content: center;
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 30px; font-weight: 600;
+            color: var(--gold);
+        }
+        .avatar-inner img { width: 100%; height: 100%; object-fit: cover; }
+
+        .welcome-name {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 24px; font-weight: 400; font-style: italic;
+            color: var(--text); margin-bottom: 4px;
+        }
+        .welcome-role {
+            font-size: 11px; letter-spacing: .12em;
+            text-transform: uppercase; color: var(--gold);
+            margin-bottom: 32px;
+            opacity: .8;
+        }
+        .profile-divider {
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--border), transparent);
+            margin-bottom: 28px;
+        }
+        .btn-logout {
+            width: 100%; padding: 12px;
+            background: none;
+            border: 1px solid rgba(224,92,92,.3);
+            border-radius: var(--radius-sm);
+            color: #e05c5c;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 13px; font-weight: 400;
+            cursor: pointer; margin-top: 12px;
+            transition: border-color .2s, background .2s, transform .15s;
+            letter-spacing: .04em;
+        }
+        .btn-logout:hover {
+            border-color: #e05c5c;
+            background: rgba(224,92,92,.07);
+            transform: translateY(-1px);
+        }
+
+        /* ── FORGOT PASSWORD PANEL ──────────────────── */
+        #panel-forgot .form-title { margin-bottom: 8px; }
+        .forgot-desc {
+            font-size: 13px; color: var(--muted);
+            margin-bottom: 24px; line-height: 1.6;
+        }
+        .back-link {
+            display: inline-flex; align-items: center; gap: 6px;
+            font-size: 12px; color: var(--muted);
+            cursor: pointer; margin-top: 16px;
+            transition: color .2s;
+        }
+        .back-link:hover { color: var(--gold); }
+        .back-link svg { width: 12px; height: 12px; }
+
+        /* ── RATE LIMIT NOTICE ──────────────────────── */
+        .rate-notice {
+            font-size: 12px; color: var(--error);
+            background: rgba(224,92,92,.08);
+            border: 1px solid rgba(224,92,92,.2);
+            border-radius: var(--radius-sm);
+            padding: 10px 14px;
+            margin-top: 12px;
+            display: none;
+        }
+        .rate-notice.show { display: block; }
+
+        /* ── SPINNER ────────────────────────────────── */
+        .spinner {
+            display: inline-block;
+            width: 14px; height: 14px;
+            border: 2px solid rgba(10,10,10,.3);
+            border-top-color: #0a0a0a;
+            border-radius: 50%;
+            animation: spin .6s linear infinite;
+            vertical-align: middle;
+        }
+
+        /* ── TOAST ──────────────────────────────────── */
+        #toast-container {
+            position: fixed; bottom: 28px; right: 28px;
+            z-index: 999;
+            display: flex; flex-direction: column; gap: 10px;
+            pointer-events: none;
+        }
+        .toast {
+            padding: 13px 18px;
+            border-radius: var(--radius-sm);
+            font-size: 13px;
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--border2);
+            max-width: 320px;
+            display: flex; align-items: center; gap: 10px;
+            animation: toast-in .35s var(--trans) both;
+            pointer-events: all;
+            box-shadow: 0 8px 30px rgba(0,0,0,.4);
+        }
+        .toast.success { background: rgba(92,184,122,.12); border-color: rgba(92,184,122,.3); color: #7ed9a0; }
+        .toast.error   { background: rgba(224,92,92,.12); border-color: rgba(224,92,92,.3); color: #f09090; }
+        .toast.info    { background: rgba(201,168,76,.1); border-color: var(--border); color: var(--gold-lt); }
+        @keyframes toast-in {
+            from { opacity: 0; transform: translateY(10px) scale(.96); }
+            to   { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        @keyframes toast-out {
+            to { opacity: 0; transform: translateY(6px) scale(.95); }
+        }
+        .toast.removing { animation: toast-out .25s var(--trans) forwards; }
+        .toast-icon { font-size: 15px; }
+
+        /* ── THEME TOGGLE ───────────────────────────── */
+        .theme-btn {
+            position: absolute; top: 20px; right: 20px;
+            background: none; border: 1px solid var(--border2);
+            border-radius: 50%;
+            width: 36px; height: 36px;
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer; color: var(--muted);
+            transition: border-color .2s, color .2s, transform .2s;
+            font-size: 15px;
+        }
+        .theme-btn:hover { border-color: var(--gold); color: var(--gold); transform: rotate(20deg); }
+
+        /* ── STRENGTH METER ─────────────────────────── */
+        .strength-wrap {
+            margin-top: 8px;
+            display: none;
+        }
+        .strength-wrap.show { display: block; }
+        .strength-bar {
+            height: 3px;
+            background: var(--ink3);
+            border-radius: 2px;
+            overflow: hidden;
+        }
+        .strength-fill {
+            height: 100%; border-radius: 2px;
+            transition: width .3s var(--trans), background .3s;
+        }
+        .strength-label {
+            font-size: 10px; margin-top: 4px;
+            letter-spacing: .06em; text-transform: uppercase;
+        }
+
+        /* ── ATTEMPTS COUNTER ───────────────────────── */
+        .attempts-bar {
+            display: none;
+            height: 2px; background: var(--ink3);
+            border-radius: 1px; margin-top: 14px; overflow: hidden;
+        }
+        .attempts-bar.show { display: block; }
+        .attempts-fill {
+            height: 100%; background: var(--error);
+            transition: width .3s var(--trans);
+        }
+
+        /* ── MOBILE ─────────────────────────────────── */
+        @media (max-width: 480px) {
+            .card { padding: 40px 24px 32px; }
+            .form-title { font-size: 24px; }
+        }
+    </style>
+</head>
+<body>
+    <!-- TOAST CONTAINER -->
+    <div id="toast-container"></div>
+
+    <!-- CARD -->
+    <div class="card" id="card">
+        <button class="theme-btn" id="theme-btn" title="Toggle theme" aria-label="Toggle theme">☀</button>
+
+        <!-- LOGO -->
+        <div class="logo-wrap">
+            <div class="logo-mark">
+                <!-- Crown SVG -->
+                <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M3 17h18v2H3v-2zm1-9l4 4 4-6 4 6 4-4v8H4V8z"/>
+                </svg>
+            </div>
+            <span class="brand-name">VP AUREX</span>
+            <span class="tagline">Crafted for the discerning few</span>
+        </div>
+
+        <!-- PANEL: LOGIN / SIGNUP -->
+        <div id="panel-auth">
+            <!-- Tab bar -->
+            <div class="tab-bar" id="tab-bar" data-active="login" role="tablist">
+                <button class="tab-btn active" id="tab-login" onclick="switchTab('login')" role="tab" aria-selected="true">Sign In</button>
+                <button class="tab-btn" id="tab-signup" onclick="switchTab('signup')" role="tab" aria-selected="false">Create Account</button>
+            </div>
+
+            <!-- LOGIN FORM -->
+            <div class="form-panel active" id="form-login" role="tabpanel">
+                <h2 class="form-title">Welcome<br><em>back.</em></h2>
+
+                <div class="field" id="f-login-email">
+                    <label for="login-email">Email Address</label>
+                    <div class="input-wrap">
+                        <span class="icon">✉</span>
+                        <input type="email" id="login-email" placeholder="you@example.com" autocomplete="email">
+                    </div>
+                    <span class="field-err" id="err-login-email">Please enter a valid email.</span>
+                </div>
+
+                <div class="field" id="f-login-pass">
+                    <label for="login-pass">Password</label>
+                    <div class="input-wrap">
+                        <span class="icon">🔒</span>
+                        <input type="password" id="login-pass" placeholder="••••••••" autocomplete="current-password">
+                        <button class="eye-btn" type="button" onclick="togglePwd('login-pass', this)" aria-label="Toggle password">👁</button>
+                    </div>
+                    <span class="field-err" id="err-login-pass">Password cannot be empty.</span>
+                </div>
+
+                <span class="forgot-link" id="forgot-trigger" tabindex="0" onclick="switchPanel('forgot')" onkeydown="if(event.key==='Enter') switchPanel('forgot')">Forgot password?</span>
+
+                <button class="btn-primary" id="btn-login" onclick="handleLogin()">ENTER THE EMPIRE</button>
+
+                <div class="attempts-bar" id="attempts-bar">
+                    <div class="attempts-fill" id="attempts-fill"></div>
+                </div>
+                <div class="rate-notice" id="rate-notice">Too many attempts. Please wait <span id="cooldown-timer">30</span>s before trying again.</div>
+
+                <div class="divider"><span>or continue with</span></div>
+
+                <button class="btn-google" id="btn-google-login" onclick="handleGoogleLogin()">
+                    <img src="google.jpeg" alt="Google">
+                    Google Account
+                </button>
+            </div>
+
+            <!-- SIGNUP FORM -->
+            <div class="form-panel" id="form-signup" role="tabpanel">
+                <h2 class="form-title">Join the<br><em>empire.</em></h2>
+
+                <div class="field">
+                    <label for="reg-name">Full Name</label>
+                    <div class="input-wrap">
+                        <span class="icon">◈</span>
+                        <input type="text" id="reg-name" placeholder="Your full name" autocomplete="name">
+                    </div>
+                    <span class="field-err" id="err-reg-name">Name must be at least 2 characters.</span>
+                </div>
+
+                <div class="field">
+                    <label for="reg-email">Email Address</label>
+                    <div class="input-wrap">
+                        <span class="icon">✉</span>
+                        <input type="email" id="reg-email" placeholder="you@example.com" autocomplete="email">
+                    </div>
+                    <span class="field-err" id="err-reg-email">Please enter a valid email.</span>
+                </div>
+
+                <div class="field">
+                    <label for="reg-pass">Password</label>
+                    <div class="input-wrap">
+                        <span class="icon">🔒</span>
+                        <input type="password" id="reg-pass" placeholder="Min. 8 characters" autocomplete="new-password" oninput="checkStrength(this.value)">
+                        <button class="eye-btn" type="button" onclick="togglePwd('reg-pass', this)" aria-label="Toggle password">👁</button>
+                    </div>
+                    <span class="field-err" id="err-reg-pass">Password must be at least 8 characters.</span>
+                    <div class="strength-wrap" id="strength-wrap">
+                        <div class="strength-bar"><div class="strength-fill" id="strength-fill"></div></div>
+                        <span class="strength-label" id="strength-label" style="color: var(--muted)"></span>
+                    </div>
+                </div>
+
+                <button class="btn-primary" id="btn-signup" onclick="handleSignup()" style="margin-top: 8px;">JOIN AUREX</button>
+
+                <div class="divider"><span>or continue with</span></div>
+                <button class="btn-google" id="btn-google-signup" onclick="handleGoogleLogin()">
+                    <img src="google.jpeg"alt="Google">
+                    Google Account
+                </button>
+            </div>
+        </div>
+
+        <!-- PANEL: FORGOT PASSWORD -->
+        <div id="panel-forgot" style="display:none;">
+            <h2 class="form-title">Reset your<br><em>access.</em></h2>
+            <p class="forgot-desc">Enter the email linked to your account. We'll send a secure reset link shortly.</p>
+
+            <div class="field">
+                <label for="reset-email">Email Address</label>
+                <div class="input-wrap">
+                    <span class="icon">✉</span>
+                    <input type="email" id="reset-email" placeholder="you@example.com" autocomplete="email">
+                </div>
+                <span class="field-err" id="err-reset-email">Please enter a valid email.</span>
+            </div>
+
+            <button class="btn-primary" id="btn-reset" onclick="handlePasswordReset()">SEND RESET LINK</button>
+
+            <span class="back-link" onclick="switchPanel('auth')" tabindex="0" onkeydown="if(event.key==='Enter') switchPanel('auth')">
+                <svg viewBox="0 0 12 12" fill="currentColor"><path d="M8 1L3 6l5 5"/></svg>
+                Back to sign in
+            </span>
+        </div>
+
+        <!-- PANEL: PROFILE -->
+        <div id="panel-profile" style="display:none;">
+            <div class="avatar-ring">
+                <div class="avatar-inner" id="avatar-inner">?</div>
+            </div>
+            <p class="welcome-name" id="welcome-name">Welcome</p>
+            <p class="welcome-role" id="welcome-role">Visionary Member · VP Aurex</p>
+            <div class="profile-divider"></div>
+
+            <button class="btn-primary" onclick="goToWebsite()">CONTINUE TO EMPIRE</button>
+            <button class="btn-logout" onclick="handleLogout()">Sign Out</button>
+        </div>
+    </div>
+
+    <!-- ── SCRIPTS ─────────────────────────────────── -->
+    <script>
+    /* ── FIREBASE INIT ─────────────────────────── */
+    const firebaseConfig = {
+        apiKey: "AIzaSyDtwC9VQ1cT2-HgvdYjfgu573qUHxAPPQQ",
+        authDomain: "vpaurex-42eef.firebaseapp.com",
+        databaseURL: "https://vpaurex-42eef-default-rtdb.firebaseio.com",
+        projectId: "vpaurex-42eef",
+        storageBucket: "vpaurex-42eef.firebasestorage.app",
+        messagingSenderId: "575670373529",
+        appId: "1:575670373529:web:f86a21ed8f361d1c8cbc08"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+    const db   = firebase.database();
+    const googleProvider = new firebase.auth.GoogleAuthProvider();
+
+    /* ── RATE LIMITING ─────────────────────────── */
+    const MAX_ATTEMPTS = 5;
+    const COOLDOWN_MS  = 30000;
+    let loginAttempts  = 0;
+    let cooldownActive = false;
+    let cooldownEnd    = 0;
+
+    function isRateLimited() { return cooldownActive && Date.now() < cooldownEnd; }
+
+    function recordAttempt() {
+        loginAttempts++;
+        const pct = (loginAttempts / MAX_ATTEMPTS) * 100;
+        const bar = document.getElementById('attempts-bar');
+        const fill = document.getElementById('attempts-fill');
+        bar.classList.add('show');
+        fill.style.width = Math.min(pct, 100) + '%';
+
+        if (loginAttempts >= MAX_ATTEMPTS) {
+            cooldownActive = true;
+            cooldownEnd = Date.now() + COOLDOWN_MS;
+            document.getElementById('rate-notice').classList.add('show');
+            startCooldown();
+        }
+    }
+
+    function startCooldown() {
+        const timerEl = document.getElementById('cooldown-timer');
+        const interval = setInterval(() => {
+            const remaining = Math.ceil((cooldownEnd - Date.now()) / 1000);
+            if (remaining <= 0) {
+                clearInterval(interval);
+                cooldownActive = false;
+                loginAttempts = 0;
+                document.getElementById('rate-notice').classList.remove('show');
+                document.getElementById('attempts-bar').classList.remove('show');
+                document.getElementById('attempts-fill').style.width = '0%';
+            } else {
+                timerEl.textContent = remaining;
+            }
+        }, 500);
+    }
+
+    /* ── VALIDATION HELPERS ────────────────────── */
+    const isEmail = v => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim());
+
+    function fieldError(fieldId, errId, show) {
+        const input = document.querySelector(`#${fieldId} input`);
+        const err   = document.getElementById(errId);
+        if (show) {
+            input.classList.add('error');
+            err.classList.add('show');
+        } else {
+            input.classList.remove('error');
+            err.classList.remove('show');
+        }
+    }
+
+    function clearErrors() {
+        document.querySelectorAll('.field-err').forEach(e => e.classList.remove('show'));
+        document.querySelectorAll('input').forEach(i => i.classList.remove('error'));
+    }
+
+    /* ── PASSWORD STRENGTH ─────────────────────── */
+    function checkStrength(val) {
+        const wrap = document.getElementById('strength-wrap');
+        const fill = document.getElementById('strength-fill');
+        const label = document.getElementById('strength-label');
+        if (!val) { wrap.classList.remove('show'); return; }
+        wrap.classList.add('show');
+
+        let score = 0;
+        if (val.length >= 8)  score++;
+        if (val.length >= 12) score++;
+        if (/[A-Z]/.test(val)) score++;
+        if (/[0-9]/.test(val)) score++;
+        if (/[^A-Za-z0-9]/.test(val)) score++;
+
+        const levels = [
+            { pct: '20%',  color: '#e05c5c', text: 'Very Weak'  },
+            { pct: '40%',  color: '#e07a5c', text: 'Weak'       },
+            { pct: '60%',  color: '#e0b45c', text: 'Fair'       },
+            { pct: '80%',  color: '#8ab45c', text: 'Strong'     },
+            { pct: '100%', color: '#5cb87a', text: 'Excellent'  },
+        ];
+        const lvl = levels[Math.max(0, score - 1)];
+        fill.style.width    = lvl.pct;
+        fill.style.background = lvl.color;
+        label.textContent   = lvl.text;
+        label.style.color   = lvl.color;
+    }
+
+    /* ── UI STATE ──────────────────────────────── */
+    function setLoading(btnId, loading) {
+        const btn = document.getElementById(btnId);
+        if (loading) {
+            btn._orig = btn.innerHTML;
+            btn.innerHTML = `<span class="spinner"></span>`;
+            btn.disabled = true;
+        } else {
+            btn.innerHTML = btn._orig || btn.innerHTML;
+            btn.disabled = false;
+        }
+    }
+
+    function switchPanel(panel) {
+        const panelAuth    = document.getElementById('panel-auth');
+        const panelForgot  = document.getElementById('panel-forgot');
+        const panelProfile = document.getElementById('panel-profile');
+
+        panelAuth.style.display    = 'none';
+        panelForgot.style.display  = 'none';
+        panelProfile.style.display = 'none';
+
+        if (panel === 'auth')    panelAuth.style.display    = 'block';
+        if (panel === 'forgot')  panelForgot.style.display  = 'block';
+        if (panel === 'profile') panelProfile.style.display = 'block';
+    }
+
+    function switchTab(tab) {
+        const tabBar = document.getElementById('tab-bar');
+        const loginForm  = document.getElementById('form-login');
+        const signupForm = document.getElementById('form-signup');
+        const tabLogin   = document.getElementById('tab-login');
+        const tabSignup  = document.getElementById('tab-signup');
+
+        tabBar.dataset.active = tab;
+        clearErrors();
+
+        if (tab === 'login') {
+            loginForm.classList.add('active');
+            signupForm.classList.remove('active');
+            tabLogin.classList.add('active');
+            tabSignup.classList.remove('active');
+            tabLogin.setAttribute('aria-selected', 'true');
+            tabSignup.setAttribute('aria-selected', 'false');
+        } else {
+            signupForm.classList.add('active');
+            loginForm.classList.remove('active');
+            tabSignup.classList.add('active');
+            tabLogin.classList.remove('active');
+            tabSignup.setAttribute('aria-selected', 'true');
+            tabLogin.setAttribute('aria-selected', 'false');
+        }
+    }
+
+    /* ── TOAST ─────────────────────────────────── */
+    function toast(msg, type = 'info', duration = 4000) {
+        const icons = { success: '✓', error: '✕', info: '◆' };
+        const el = document.createElement('div');
+        el.className = `toast ${type}`;
+        el.innerHTML = `<span class="toast-icon">${icons[type]}</span><span>${msg}</span>`;
+        document.getElementById('toast-container').appendChild(el);
+        setTimeout(() => {
+            el.classList.add('removing');
+            setTimeout(() => el.remove(), 280);
+        }, duration);
+    }
+
+    /* ── PASSWORD VISIBILITY ───────────────────── */
+    function togglePwd(inputId, btn) {
+        const input = document.getElementById(inputId);
+        const isHidden = input.type === 'password';
+        input.type = isHidden ? 'text' : 'password';
+        btn.textContent = isHidden ? '🙈' : '👁';
+    }
+
+    /* ── AUTH HANDLERS ─────────────────────────── */
+    function handleLogin() {
+        if (isRateLimited()) { toast('Too many attempts. Please wait.', 'error'); return; }
+        clearErrors();
+
+        const email = document.getElementById('login-email').value.trim();
+        const pass  = document.getElementById('login-pass').value;
+        let valid = true;
+
+        if (!isEmail(email)) { fieldError('f-login-email', 'err-login-email', true); valid = false; }
+        if (!pass)            { fieldError('f-login-pass',  'err-login-pass',  true); valid = false; }
+        if (!valid) return;
+
+        setLoading('btn-login', true);
+        auth.signInWithEmailAndPassword(email, pass)
+            .then(() => { toast('Welcome back to the Empire!', 'success'); })
+            .catch(err => {
+                recordAttempt();
+                toast(friendlyError(err.code), 'error');
+            })
+            .finally(() => setLoading('btn-login', false));
+    }
+
+    function handleSignup() {
+        clearErrors();
+        const name  = document.getElementById('reg-name').value.trim();
+        const email = document.getElementById('reg-email').value.trim();
+        const pass  = document.getElementById('reg-pass').value;
+        let valid = true;
+
+        if (name.length < 2)  { showErr('err-reg-name',  true); valid = false; }
+        if (!isEmail(email))  { showErr('err-reg-email', true); valid = false; }
+        if (pass.length < 8)  { showErr('err-reg-pass',  true); valid = false; }
+
+        function showErr(id, show) {
+            document.getElementById(id).classList.toggle('show', show);
+        }
+        if (!valid) return;
+
+        setLoading('btn-signup', true);
+        auth.createUserWithEmailAndPassword(email, pass)
+            .then(cred => {
+                db.ref('users/' + cred.user.uid).set({
+                    username: name,
+                    email: email,
+                    role: 'Visionary Member',
+                    createdAt: Date.now()
+                });
+                toast('Account created — welcome to Aurex!', 'success');
+            })
+            .catch(err => toast(friendlyError(err.code), 'error'))
+            .finally(() => setLoading('btn-signup', false));
+    }
+
+    function handleGoogleLogin() {
+        setLoading('btn-google-login', true);
+        setLoading('btn-google-signup', true);
+        auth.signInWithPopup(googleProvider)
+            .then(result => {
+                const user = result.user;
+                db.ref('users/' + user.uid).once('value', snap => {
+                    if (!snap.exists()) {
+                        db.ref('users/' + user.uid).set({
+                            username: user.displayName,
+                            email: user.email,
+                            profilePic: user.photoURL,
+                            role: 'Visionary Member',
+                            createdAt: Date.now()
+                        });
+                    }
+                });
+                toast('Signed in with Google — welcome!', 'success');
+            })
+            .catch(err => {
+                if (err.code !== 'auth/popup-closed-by-user') toast(friendlyError(err.code), 'error');
+            })
+            .finally(() => {
+                setLoading('btn-google-login', false);
+                setLoading('btn-google-signup', false);
+            });
+    }
+
+    function handlePasswordReset() {
+        const email = document.getElementById('reset-email').value.trim();
+        const errEl = document.getElementById('err-reset-email');
+        if (!isEmail(email)) { errEl.classList.add('show'); return; }
+        errEl.classList.remove('show');
+
+        setLoading('btn-reset', true);
+        auth.sendPasswordResetEmail(email)
+            .then(() => {
+                toast('Reset link sent — check your inbox.', 'success');
+                setTimeout(() => switchPanel('auth'), 1500);
+            })
+            .catch(err => toast(friendlyError(err.code), 'error'))
+            .finally(() => setLoading('btn-reset', false));
+    }
+
+    function handleLogout() {
+        auth.signOut().then(() => {
+            toast('Signed out. See you soon.', 'info');
+        });
+    }
+
+    function goToWebsite() {
+        window.location.href = 'index.html';
+    }
+
+    /* ── AUTH STATE LISTENER ───────────────────── */
+    auth.onAuthStateChanged(user => {
+        if (user) {
+            db.ref('users/' + user.uid).once('value').then(snap => {
+                const data = snap.val();
+                const name = data?.username || user.displayName || 'Member';
+                const pic  = data?.profilePic || user.photoURL || null;
+                const role = data?.role || 'Visionary Member';
+                showProfile(name, pic, role);
+            });
+        } else {
+            switchPanel('auth');
+        }
+    });
+ 
+    function showProfile(name, pic, role) {
+        switchPanel('profile');
+        document.getElementById('welcome-name').textContent = name;
+        document.getElementById('welcome-role').textContent = (role || 'Visionary Member') + ' · VP Aurex';
+        const inner = document.getElementById('avatar-inner');
+        if (pic) {
+            inner.innerHTML = `<img src="${pic}" alt="${name}" onerror="this.parentElement.textContent='${name.charAt(0).toUpperCase()}'">`;
+        } else {
+            inner.textContent = name.charAt(0).toUpperCase();
+        }
+    }
+
+    /* ── ERROR MESSAGES ────────────────────────── */
+    function friendlyError(code) {
+        const map = {
+            'auth/user-not-found':        'No account found with this email.',
+            'auth/wrong-password':        'Incorrect password. Please try again.',
+            'auth/invalid-credential':    'Invalid credentials. Check and try again.',
+            'auth/email-already-in-use':  'This email is already registered.',
+            'auth/weak-password':         'Password should be at least 6 characters.',
+            'auth/invalid-email':         'Please enter a valid email address.',
+            'auth/too-many-requests':     'Too many attempts. Please try later.',
+            'auth/network-request-failed':'Network error. Check your connection.',
+            'auth/popup-blocked':         'Popup blocked. Please allow popups for this site.',
+        };
+        return map[code] || 'Something went wrong. Please try again.';
+    }
+
+    /* ── THEME TOGGLE ──────────────────────────── */
+    const themeBtn = document.getElementById('theme-btn');
+    let isDark = true;
+    themeBtn.addEventListener('click', () => {
+        isDark = !isDark;
+        document.documentElement.dataset.theme = isDark ? 'dark' : 'light';
+        themeBtn.textContent = isDark ? '☀' : '🌙';
+    });
+
+    /* ── KEYBOARD: enter submits ───────────────── */
+    document.addEventListener('keydown', e => {
+        if (e.key !== 'Enter') return;
+        const loginActive  = document.getElementById('form-login').classList.contains('active');
+        const signupActive = document.getElementById('form-signup').classList.contains('active');
+        const authVisible  = document.getElementById('panel-auth').style.display !== 'none';
+        const forgotVisible = document.getElementById('panel-forgot').style.display !== 'none';
+        if (!authVisible && !forgotVisible) return;
+        if (forgotVisible) { handlePasswordReset(); return; }
+        if (loginActive)  handleLogin();
+        if (signupActive) handleSignup();
+    });
+
+    /* ── SANITIZE INPUTS on blur ───────────────── */
+    document.querySelectorAll('input[type="email"], input[type="text"]').forEach(inp => {
+        inp.addEventListener('blur', () => { inp.value = inp.value.trim().replace(/<[^>]*>/g, ''); });
+    });
+    </script>
+</body>
+</html>
